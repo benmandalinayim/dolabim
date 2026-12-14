@@ -40,7 +40,7 @@ test('picking items adds an entry to the chosen day', async () => {
   render(<MemoryRouter><CalendarPage /></MemoryRouter>)
   await userEvent.click(await screen.findByRole('button', { name: /^15 Aralık/ }))
   await userEvent.click(screen.getByRole('button', { name: 'Parça seç' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Ayakkabı' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Ayakkabı' }))
   await userEvent.click((await screen.findAllByRole('button', { pressed: false })).find((b) => b.classList.contains('tile'))!)
   await userEvent.click(screen.getByRole('button', { name: 'Ekle' }))
   await waitFor(() => expect(screen.getByRole('button', { name: /^15 Aralık/ })).toHaveAttribute('data-status', 'planned'))

@@ -1,4 +1,10 @@
 import 'fake-indexeddb/auto'
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer'
+
+// jsdom's Blob cannot be structured-cloned into fake-indexeddb (it comes back
+// as a plain object). Node's Blob can, and has arrayBuffer(), like browsers.
+globalThis.Blob = NodeBlob as unknown as typeof Blob
+globalThis.File = NodeFile as unknown as typeof File
 import '@testing-library/jest-dom/vitest'
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'

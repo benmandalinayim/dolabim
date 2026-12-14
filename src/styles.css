@@ -79,3 +79,4 @@ label.field select, label.field input { padding: 9px 10px; border-radius: 10px; 
 .month-cell.today .month-num { color: var(--accent); }
 .month-cell[data-status="planned"] { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
 .month-cell[data-status="planned"] img { opacity: 0.6; }
+a.btn { text-decoration: none; display: inline-block; }

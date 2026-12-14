@@ -1,4 +1,12 @@
-/** Backup / settings entry points; filled in by the backup task. */
+import { useState } from 'react'
+import { SettingsSheet } from './SettingsSheet'
+
 export function WardrobeExtras() {
-  return null
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="icon-btn" aria-label="Yedekleme" onClick={() => setOpen(true)}>⚙</button>
+      {open && <SettingsSheet onClose={() => setOpen(false)} />}
+    </>
+  )
 }

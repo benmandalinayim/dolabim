@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { BackupReminder } from '../components/BackupReminder'
 import { CategoryEditor } from '../components/CategoryEditor'
 import { ItemDetail } from '../components/ItemDetail'
 import { ItemGrid } from '../components/ItemGrid'
@@ -38,6 +39,8 @@ export function WardrobePage() {
           <button className="icon-btn" aria-label="Başlıkları düzenle" onClick={() => setEditing(true)}>✎</button>
         </div>
       </div>
+
+      <BackupReminder />
 
       <div className="tabs">
         <button aria-pressed={tab === null} onClick={() => setTab(null)}>Tümü</button>

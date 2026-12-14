@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { BottomNav } from './components/BottomNav'
+import { InstallGuide } from './components/InstallGuide'
 import { WardrobePage } from './pages/WardrobePage'
 import { AddPage } from './pages/AddPage'
 import { OutfitsPage } from './pages/OutfitsPage'
@@ -18,6 +19,7 @@ export function AppRoutes() {
         </Routes>
       </main>
       <BottomNav />
+      <InstallGuide />
     </div>
   )
 }
