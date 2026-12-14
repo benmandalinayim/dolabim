@@ -22,7 +22,11 @@ export default defineConfig({
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,wasm}'], maximumFileSizeToCacheInBytes: 30_000_000 },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,png,svg}'],
+        // The 26 MB model runtime is cached on first use, not on install.
+        runtimeCaching: [{ urlPattern: /\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'wasm' } }],
+      },
     }),
   ],
   worker: { format: 'es' },

@@ -31,3 +31,6 @@ if (typeof globalThis.ImageData === 'undefined') {
   }
   globalThis.ImageData = ImageDataPolyfill as unknown as typeof ImageData
 }
+
+// jsdom has no canvas; components guard against a null context.
+HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']
