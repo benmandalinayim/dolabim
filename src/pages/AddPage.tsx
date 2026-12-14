@@ -8,7 +8,7 @@ import { emptyMask, loadImage, maskArea, MODEL_MAX_SIDE } from '../lib/image'
 import { getSegmenter } from '../segment/client'
 
 type Mode = 'mirror' | 'product'
-type Phase = { kind: 'idle' } | { kind: 'working'; text: string } | { kind: 'review' } | { kind: 'error'; text: string }
+type Phase = { kind: 'idle' } | { kind: 'working'; text: string } | { kind: 'review' } | { kind: 'error'; text: string; detail?: string }
 
 export function AddPage() {
   const tree = useLiveQuery(getTree) ?? []
@@ -57,8 +57,12 @@ export function AddPage() {
         )
       }
       setPhase({ kind: 'review' })
-    } catch {
-      setPhase({ kind: 'error', text: 'Model yüklenemedi. İnternet bağlantını kontrol edip tekrar dene, ya da parçayı elle seç.' })
+    } catch (err) {
+      setPhase({
+        kind: 'error',
+        text: 'Model yüklenemedi. İnternet bağlantını kontrol edip tekrar dene, ya da parçayı elle seç.',
+        detail: err instanceof Error ? err.message : String(err),
+      })
     }
   }
 
@@ -130,7 +134,12 @@ export function AddPage() {
       )}
 
       {phase.kind === 'working' && <p className="muted" role="status">{phase.text}</p>}
-      {phase.kind === 'error' && <p className="error" role="alert">{phase.text}</p>}
+      {phase.kind === 'error' && (
+        <div role="alert">
+          <p className="error" style={{ marginBottom: 4 }}>{phase.text}</p>
+          {phase.detail && <p className="muted" style={{ marginTop: 0, fontSize: '0.75rem', wordBreak: 'break-word' }}>Ayrıntı: {phase.detail}</p>}
+        </div>
+      )}
       {phase.kind === 'review' && cards.length === 0 && <p><strong>Parça bulunamadı</strong></p>}
 
       {photo && (phase.kind === 'review' || phase.kind === 'error') && (

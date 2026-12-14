@@ -74,6 +74,7 @@ test('model failure shows an error and still offers manual selection', async () 
   setSegmenterForTests(seg)
   await start('Ayna fotoğrafı')
   expect(await screen.findByText(/Model yüklenemedi/)).toBeInTheDocument()
+  expect(screen.getByText('Ayrıntı: network')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Elle seç' })).toBeInTheDocument()
 })
 

@@ -5,6 +5,8 @@ import { devicePipeline } from './fallback'
 
 const CLOTHES_MODEL = 'Xenova/segformer_b2_clothes'
 const BACKGROUND_MODEL = 'briaai/RMBG-1.4'
+// RMBG-1.4 is an IS-Net; its own config names a custom class transformers.js doesn't know.
+const BACKGROUND_CONFIG = { model_type: 'isnet' } as never
 
 type Req = { id: number; kind: 'clothes' | 'background'; image: ImageData }
 
@@ -15,7 +17,9 @@ function onProgress(p: { status: string; progress?: number }) {
   if (p.status === 'ready') post({ type: 'progress', status: 'ready', progress: 100 })
 }
 
-const hasGpu = 'gpu' in navigator
+// WASM only. WebGPU (exposed by iOS 26 Safari) stalled or failed with these
+// quantized models, and a failed WebGPU start broke the WASM fallback too.
+const hasGpu = false
 const opts = { dtype: 'q8' as const, progress_callback: onProgress }
 
 type SegPipe = (img: RawImage) => Promise<Array<{ label: string | null; mask: RawImage }>>
@@ -25,7 +29,7 @@ const clothes = devicePipeline(
   hasGpu,
 )
 const background = devicePipeline(
-  async (device) => (await pipeline('background-removal', BACKGROUND_MODEL, { ...opts, device })) as unknown as BgPipe,
+  async (device) => (await pipeline('background-removal', BACKGROUND_MODEL, { ...opts, device, config: BACKGROUND_CONFIG })) as unknown as BgPipe,
   hasGpu,
 )
 
