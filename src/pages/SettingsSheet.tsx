@@ -7,25 +7,38 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
   const [pending, setPending] = useState<File | null>(null)
+  const [ready, setReady] = useState<Blob | null>(null)
 
-  async function doExport() {
+  async function prepare() {
     setBusy(true)
+    setMessage(null)
     try {
-      await saveBackupFile(await exportAll())
-      setMessage({ text: 'Yedek hazırlandı.' })
+      setReady(await exportAll())
     } catch {
-      setMessage({ text: 'Yedek kaydedilemedi.', error: true })
+      setMessage({ text: 'Yedek hazırlanamadı.', error: true })
     }
     setBusy(false)
+  }
+
+  function save() {
+    if (!ready) return
+    saveBackupFile(ready).then(
+      () => (setReady(null), setMessage({ text: 'Yedek kaydedildi.' })),
+      () => setMessage({ text: 'Yedek kaydedilemedi.', error: true }),
+    )
   }
 
   async function doImport() {
     if (!pending) return
     setBusy(true)
-    const r = await importAll(pending)
+    try {
+      const r = await importAll(pending)
+      setMessage(r.ok ? { text: 'Yedek geri yüklendi.' } : { text: r.error, error: true })
+    } catch {
+      setMessage({ text: 'Yedek geri yüklenemedi.', error: true })
+    }
     setPending(null)
     setBusy(false)
-    setMessage(r.ok ? { text: 'Yedek geri yüklendi.' } : { text: r.error, error: true })
   }
 
   return (
@@ -35,7 +48,11 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       </p>
       {message && <p className={message.error ? 'error' : undefined} role="status">{message.text}</p>}
       <div className="list">
-        <button className="btn" disabled={busy} onClick={doExport}>Yedeğini al</button>
+        {ready ? (
+          <button className="btn" onClick={save}>Yedeği kaydet</button>
+        ) : (
+          <button className="btn" disabled={busy} onClick={prepare}>{busy ? 'Hazırlanıyor…' : 'Yedeğini al'}</button>
+        )}
         <label className="btn ghost" style={{ textAlign: 'center' }}>
           Yedekten geri yükle
           <input

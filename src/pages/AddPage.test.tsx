@@ -42,7 +42,7 @@ test('mirror mode shows a card per detection with main category preselected', as
   expect(cards).toHaveLength(2)
   const ust = await categoryId('Üst')
   expect((within(cards[0]).getByLabelText('Ana kategori') as HTMLSelectElement).value).toBe(ust)
-  expect((within(cards[0]).getByLabelText('Alt başlık') as HTMLSelectElement).value).toBe('')
+  expect((await within(cards[0]).findByLabelText('Alt başlık') as HTMLSelectElement).value).toBe('')
 })
 
 test('saves only checked cards', async () => {
@@ -51,7 +51,7 @@ test('saves only checked cards', async () => {
   const [top, bottom] = await screen.findAllByRole('group', { name: /^Parça/ })
   await userEvent.click(within(bottom).getByLabelText('Sakla'))
   const uzun = await categoryId('Uzun kollu tişört')
-  await userEvent.selectOptions(within(top).getByLabelText('Alt başlık'), uzun)
+  await userEvent.selectOptions(await within(top).findByLabelText('Alt başlık'), uzun)
   await userEvent.click(screen.getByRole('button', { name: 'Kaydet' }))
   expect(await screen.findByText('1 parça dolabına eklendi')).toBeInTheDocument()
   const items = await db.items.toArray()
@@ -94,4 +94,25 @@ test('Kaydet disabled until every checked card has a category', async () => {
   expect(save).toBeDisabled()
   await userEvent.selectOptions(within(card).getByLabelText('Ana kategori'), await categoryId('Çanta'))
   expect(save).toBeEnabled()
+})
+
+test('does not store the full original photo with each piece', async () => {
+  setSegmenterForTests(mirrorPair())
+  await start('Ayna fotoğrafı')
+  const [top, bottom] = await screen.findAllByRole('group', { name: /^Parça/ })
+  await userEvent.selectOptions(await within(bottom).findByLabelText('Alt başlık'), await categoryId('Jean'))
+  await userEvent.selectOptions(await within(top).findByLabelText('Alt başlık'), await categoryId('Gömlek'))
+  await userEvent.click(screen.getByRole('button', { name: 'Kaydet' }))
+  await screen.findByText('2 parça dolabına eklendi')
+  expect((await db.items.toArray()).map((i) => i.original)).toEqual([null, null])
+})
+
+test('a storage error while saving is reported, not swallowed', async () => {
+  setSegmenterForTests(mirrorPair())
+  vi.spyOn(db.items, 'add').mockRejectedValueOnce(new Error('QuotaExceededError'))
+  await start('Ayna fotoğrafı')
+  await screen.findAllByRole('group', { name: /^Parça/ })
+  await userEvent.click(screen.getByRole('button', { name: 'Kaydet' }))
+  expect(await screen.findByText(/Kaydedilemedi/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeInTheDocument()
 })

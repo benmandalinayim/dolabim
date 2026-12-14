@@ -16,7 +16,6 @@ export function AddPage() {
   const [mannequin, setMannequin] = useState(false)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [photo, setPhoto] = useState<ImageData | null>(null)
-  const [original, setOriginal] = useState<Blob | null>(null)
   const [cards, setCards] = useState<Candidate[]>([])
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -36,7 +35,6 @@ export function AddPage() {
   async function onFile(file: File) {
     setSaved(null)
     setCards([])
-    setOriginal(file)
     setPhase({ kind: 'working', text: 'Fotoğraf hazırlanıyor…' })
     let img: ImageData
     try {
@@ -67,7 +65,19 @@ export function AddPage() {
   async function save() {
     if (!photo) return
     const keep = cards.filter((c) => c.checked)
-    for (const c of keep) await saveItem({ image: candidateImage(photo, c), original, categoryId: (c.subId ?? c.mainId)! })
+    let done = 0
+    try {
+      for (const c of keep) {
+        await saveItem({ image: candidateImage(photo, c), original: null, categoryId: (c.subId ?? c.mainId)! })
+        done++
+      }
+    } catch {
+      const savedKeys = new Set(keep.slice(0, done).map((c) => c.key))
+      setCards((cs) => cs.filter((c) => !savedKeys.has(c.key)))
+      setSaved(null)
+      setPhase({ kind: 'error', text: `Kaydedilemedi. Telefonda yer kalmamış olabilir.${done ? ` ${done} parça kaydedildi.` : ''}` })
+      return
+    }
     setSaved(`${keep.length} parça dolabına eklendi`)
     setCards([])
     setPhoto(null)

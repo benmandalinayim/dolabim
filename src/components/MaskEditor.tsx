@@ -4,7 +4,17 @@ import { type Mask } from '../lib/image'
 type Tool = 'paint' | 'erase' | 'lasso'
 type Props = { title: string; photo: ImageData; initial: Mask; onDone: (m: Mask) => void; onCancel: () => void }
 
-const TINT: [number, number, number] = [181, 101, 74]
+const TINT: [number, number, number, number] = [181, 101, 74, 140]
+
+/** Fill an RGBA buffer with the tint where the mask is set (transparent elsewhere). */
+export function overlayPixels(mask: Mask, out: Uint8ClampedArray, tint: readonly [number, number, number, number]) {
+  const px = new Uint32Array(out.buffer, out.byteOffset, out.length / 4)
+  const probe = new Uint8ClampedArray(4)
+  probe.set(tint)
+  const on = new Uint32Array(probe.buffer)[0]
+  const d = mask.data
+  for (let i = 0; i < d.length; i++) px[i] = d[i] ? on : 0
+}
 
 /** Fill a closed polygon (image coordinates) into the mask with value v. */
 export function fillPolygon(mask: Mask, pts: Array<[number, number]>, v: 0 | 1) {
@@ -52,14 +62,25 @@ export function MaskEditor({ title, photo, initial, onDone, onCancel }: Props) {
     draw()
   }, [photo]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const frame = useRef(0)
+  const buffer = useRef<ImageData | null>(null)
+
+  // Redraw at most once per animation frame; pointer events can fire far more often.
   function draw() {
+    if (frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      paint()
+    })
+  }
+
+  function paint() {
     const g = overlay.current?.getContext('2d')
     if (!g) return
-    const { width, height, data } = mask.current
-    const img = g.createImageData(width, height)
-    for (let i = 0; i < data.length; i++)
-      if (data[i]) img.data.set([...TINT, 140], i * 4)
-    g.putImageData(img, 0, 0)
+    const { width, height } = mask.current
+    if (!buffer.current) buffer.current = g.createImageData(width, height)
+    overlayPixels(mask.current, buffer.current.data, TINT)
+    g.putImageData(buffer.current, 0, 0)
     const pts = lasso.current
     if (pts.length > 1) {
       g.strokeStyle = '#fff'

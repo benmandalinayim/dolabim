@@ -63,7 +63,13 @@ export async function importAll(file: Blob): Promise<{ ok: true } | { ok: false;
     return { ok: false, error: NOT_BACKUP }
   }
   if (data.version !== VERSION) return { ok: false, error: 'Bu yedek uygulamanın başka bir sürümüne ait.' }
-  if (![data.categories, data.items, data.outfits, data.wearEntries].every(Array.isArray)) return { ok: false, error: NOT_BACKUP }
+  const tables = [data.categories, data.items, data.outfits, data.wearEntries]
+  if (!tables.every(Array.isArray)) return { ok: false, error: NOT_BACKUP }
+  const BROKEN = 'Yedek dosyası eksik ya da bozuk.'
+  for (const rows of tables) {
+    const ids = rows.map((r) => (r as { id?: unknown })?.id)
+    if (!ids.every((id) => typeof id === 'string') || new Set(ids).size !== ids.length) return { ok: false, error: BROKEN }
+  }
 
   // Read every image before touching the database.
   const read = async (path: string, type = 'image/png'): Promise<Blob> => {
@@ -79,16 +85,20 @@ export async function importAll(file: Blob): Promise<{ ok: true } | { ok: false;
     outfits = await Promise.all(data.outfits.map(async (o) => ({ ...o, thumbnail: await read(o.thumbnail) })))
     wearEntries = await Promise.all(data.wearEntries.map(async (e) => ({ ...e, thumbnail: e.thumbnail ? await read(e.thumbnail) : null })))
   } catch {
-    return { ok: false, error: 'Yedek dosyası eksik ya da bozuk.' }
+    return { ok: false, error: BROKEN }
   }
 
-  await db.transaction('rw', [db.categories, db.items, db.outfits, db.wearEntries], async () => {
+  try {
+    await db.transaction('rw', [db.categories, db.items, db.outfits, db.wearEntries], async () => {
     await Promise.all([db.categories.clear(), db.items.clear(), db.outfits.clear(), db.wearEntries.clear()])
     await db.categories.bulkAdd(data.categories)
     await db.items.bulkAdd(items)
     await db.outfits.bulkAdd(outfits)
     await db.wearEntries.bulkAdd(wearEntries)
-  })
+    })
+  } catch {
+    return { ok: false, error: BROKEN }
+  }
   return { ok: true }
 }
 

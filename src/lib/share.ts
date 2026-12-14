@@ -1,8 +1,13 @@
 import { markBackedUp } from '../data/backup'
+import { todayKey } from './dates'
 
-/** Hand the backup to the OS share sheet (iOS: "Dosyalar'a Kaydet") or download it. */
+/**
+ * Hand the backup to the OS share sheet (iOS: "Dosyalar'a Kaydet") or download it.
+ * Call it straight from a tap with a ready blob: iOS refuses share() once the
+ * tap's user-gesture window has passed.
+ */
 export async function saveBackupFile(blob: Blob): Promise<void> {
-  const name = `dolabim-yedek-${new Date().toISOString().slice(0, 10)}.zip`
+  const name = `dolabim-yedek-${todayKey()}.zip`
   const file = new File([blob], name, { type: 'application/zip' })
   if (navigator.canShare?.({ files: [file] })) {
     try {

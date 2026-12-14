@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { pipeline, RawImage } from '@huggingface/transformers'
 import type { Mask } from '../lib/image'
+import { devicePipeline } from './fallback'
 
 const CLOTHES_MODEL = 'Xenova/segformer_b2_clothes'
 const BACKGROUND_MODEL = 'briaai/RMBG-1.4'
@@ -14,23 +15,19 @@ function onProgress(p: { status: string; progress?: number }) {
   if (p.status === 'ready') post({ type: 'progress', status: 'ready', progress: 100 })
 }
 
-// Each pipeline is created once; WebGPU first when available, WASM otherwise.
-async function load<T>(task: 'image-segmentation' | 'background-removal', model: string): Promise<T> {
-  const opts = { dtype: 'q8' as const, progress_callback: onProgress }
-  if ('gpu' in navigator) {
-    try {
-      return (await pipeline(task, model, { ...opts, device: 'webgpu' })) as T
-    } catch {
-      /* fall back to wasm */
-    }
-  }
-  return (await pipeline(task, model, { ...opts, device: 'wasm' })) as T
-}
+const hasGpu = 'gpu' in navigator
+const opts = { dtype: 'q8' as const, progress_callback: onProgress }
 
 type SegPipe = (img: RawImage) => Promise<Array<{ label: string | null; mask: RawImage }>>
 type BgPipe = (img: RawImage) => Promise<RawImage | RawImage[]>
-let clothes: Promise<SegPipe> | null = null
-let background: Promise<BgPipe> | null = null
+const clothes = devicePipeline(
+  async (device) => (await pipeline('image-segmentation', CLOTHES_MODEL, { ...opts, device })) as unknown as SegPipe,
+  hasGpu,
+)
+const background = devicePipeline(
+  async (device) => (await pipeline('background-removal', BACKGROUND_MODEL, { ...opts, device })) as unknown as BgPipe,
+  hasGpu,
+)
 
 /** Read one channel of a RawImage into a binary mask at the given size (nearest neighbour). */
 function toMask(img: RawImage, channel: number, width: number, height: number): Mask {
@@ -50,20 +47,16 @@ self.onmessage = async (e: MessageEvent<Req>) => {
   try {
     const raw = new RawImage(image.data, image.width, image.height, 4)
     if (kind === 'clothes') {
-      clothes ??= load<SegPipe>('image-segmentation', CLOTHES_MODEL)
-      const segs = await (await clothes)(raw)
+      const segs = await clothes.run((p) => p(raw))
       const out = segs.map((s) => ({ label: s.label ?? '', mask: toMask(s.mask, 0, image.width, image.height) }))
       post({ id, ok: true, result: out }, out.map((o) => o.mask.data.buffer))
     } else {
-      background ??= load<BgPipe>('background-removal', BACKGROUND_MODEL)
-      const res = await (await background)(raw)
+      const res = await background.run((p) => p(raw))
       const img = Array.isArray(res) ? res[0] : res
       const mask = toMask(img, img.channels - 1, image.width, image.height)
       post({ id, ok: true, result: mask }, [mask.data.buffer])
     }
   } catch (err) {
-    if (kind === 'clothes') clothes = null
-    else background = null
     post({ id, ok: false, error: err instanceof Error ? err.message : String(err) })
   }
 }
