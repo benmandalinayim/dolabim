@@ -10,6 +10,17 @@ giydiğini takvimde görür.
 ## Kimin için
 İlk aşamada yalnızca kullanıcının kendisi için. Üyelik, sunucu, mağaza yayını yok.
 
+## Cihaz
+Kullanıcının telefonu iPhone (Safari). Sonuçları:
+- Uygulama ana ekrana eklenerek kullanılır. İlk açılışta bunun nasıl yapılacağını gösteren
+  yönlendirme olur. Ana ekrana eklenmemiş Safari sitelerinin verileri iOS tarafından
+  silinebilir.
+- `navigator.storage.persist()` istenir. Ayrıca dönemsel "yedeğini al" hatırlatması
+  gösterilir (zip dışa aktarma).
+- Tespit modeli iPhone belleğine sığacak şekilde seçilir (quantize/küçük sürüm, WASM;
+  WebGPU varsa kullanılır). Gerçek bir iPhone'da erken denenir. Yavaş veya kalitesiz
+  çıkarsa bulut seçeneği (Yaklaşım 2) yeniden konuşulur.
+
 ## Hedefler
 - Fotoğraftan parçaları otomatik bulma ve PNG olarak kesme
 - Kategori + alt kategoriye göre düzenlenmiş dolap
@@ -44,6 +55,10 @@ silebilir, yeniden adlandırabilir):
   gösterir. Kullanıcı saklayacaklarını işaretler, ana/alt kategoriyi seçer veya
   düzeltir (otomatik tahmin edilen ana kategori önceden seçili gelir), kaydeder.
 - *Ürün fotoğrafı:* tek ürün varsayılır, yalnızca arka plan silinir.
+- *Ürün mankenin üzerindeyse:* ayna modu ile aynı akış kullanılır (Claude'un kararı).
+- *Elle ayırma:* model katmanlı parçaları (ör. tişört üstüne ceket) tek parça görebilir.
+  Kullanıcı fotoğraf üzerinde parmağıyla bir alanı çevirerek ya da boyayarak ayrı bir
+  parça çıkarır, mevcut maskeden de alan silebilir (Claude'un kararı, kullanıcıya önerildi).
 - Her iki modda kesim beğenilmezse orijinal kırpılmış haliyle de kaydedilebilir.
 
 **Kombin** — boş tuval. Yan panelden (kategori/alt kategoriye göre) parça seçilir,
@@ -53,6 +68,15 @@ Kayıtlı kombinler listesi.
 **Takvim** — ay görünümü, her günde o günün kombininin küçük resmi. Bir güne dokununca
 kayıtlı kombin seçilir veya parçalar tek tek seçilir. Parça detayında
 "en son giyildiği gün" ve "kaç kez giyildi" görünür.
+- İleriye dönük planlama yapılabilir (kullanıcının isteği). Gelecek günler "planlandı"
+  olarak farklı görünür. O gün gelince otomatik olarak "giyildi" sayılır, kullanıcı
+  değiştirebilir veya silebilir. "Kaç kez giyildi" ve "en son" yalnızca bugün ve
+  geçmiş günleri sayar (Claude'un kararı).
+- Bir güne birden fazla giriş eklenebilir, ör. gündüz/akşam (Claude'un kararı).
+- Takvim kaydı, o gün giyilen parçaların listesini kopya olarak tutar. Kombin sonradan
+  düzenlenirse geçmiş günler değişmez. Silinen parça geçmişte "dolapta yok" etiketiyle
+  görünür, istatistiklerde kalır. Parçalar silinince "arşiv" durumuna geçer (Claude'un kararı).
+- Önce telefon için tasarlanır, masaüstünde de kullanılabilir (Claude'un kararı).
 
 ## Yaklaşımlar (nasıl yapılır)
 1. **Telefonda çalışan web uygulaması, tespit cihazın içinde (seçilen).** Kıyafet
